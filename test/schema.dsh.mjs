@@ -69,7 +69,10 @@ const v = (args) => tools.validateJsonSchemaValue(def.parameters, args, '');
 const cases = [
   ['合法参数', { limit: 5, scope: 'children', includeNarration: true }, 0],
   ['空参数（全部可选）', {}, 0],
+  ['合法参数 detail=full', { detail: 'full', includeSettled: true }, 0],
+  ['合法参数 detail=compact', { detail: 'compact' }, 0],
   ['非法 scope', { scope: 'bogus' }, 1],
+  ['非法 detail', { detail: 'max' }, 1],
   ['非法 limit 类型', { limit: 'x' }, 1],
   ['未知字段', { unknown: 1 }, 1],
 ];
@@ -87,6 +90,16 @@ const outCases = [
   ['多余字段', [{ id: 'c', label: 'L', mode: 'continuable', state: 'idle', bogus: 1 }], 1],
   ['narration 空数组', [{ id: 'c', label: 'L', mode: 'continuable', state: 'idle', narration: [] }], 0],
   ['narration 为 null（应被拒）', [{ id: 'c', label: 'L', mode: 'continuable', state: 'idle', narration: null }], 1],
+  ['detail 完整字段', [{
+    id: 'c', label: 'L', mode: 'continuable', state: 'running', steps: 3, lastTool: 'pwsh',
+    reasoning: [{ seq: 1, text: 'thinking' }], reasoningTotal: 1, reasoningNote: 'showing 1 of 5',
+    recentTools: [{ seq: 2, name: 'pwsh', summary: 'run', callId: 'x', arguments: '{"command":"ls"}' }],
+    recentToolsNote: 'showing last 20',
+    toolResults: [{ seq: 3, callId: 'x', name: 'pwsh', text: 'out', isError: false }],
+    toolResultsTotal: 1, toolResultsNote: 'showing 1 of 2',
+    narration: [], silentSteps: 5, stepsSinceLastLook: 5, narrationSinceLastLook: 0,
+    settled: 'done', settledSecondsAgo: 10, parent: 'p', depth: 1, oldestSeq: 1,
+  }], 0],
 ];
 for (const [label, rows, expect] of outCases) {
   const got = tools.validateJsonSchemaValue(def.output.schema, rows, '');

@@ -1,7 +1,7 @@
 {
   "name": "what-sub-agents-doing-now",
-  "version": "0.2.3",
-  "description": "See what each subagent is actually doing: surface the progress notes a child wrote itself, not just running/inactive. Read-only, non-shadowing.",
+  "version": "0.3.0-fork.1",
+  "description": "See what each subagent is actually doing: reasoning, tool calls/arguments, tool outputs, narration and closing message — redacted and truncated. Read-only.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -41,18 +41,18 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/REALOIYO/what-sub-agents-doing-now.git"
+    "url": "git+https://github.com/dNiviumHy314/what-sub-agents-doing-now.git"
   },
   "bugs": {
-    "url": "https://github.com/REALOIYO/what-sub-agents-doing-now/issues"
+    "url": "https://github.com/dNiviumHy314/what-sub-agents-doing-now/issues"
   },
-  "homepage": "https://github.com/REALOIYO/what-sub-agents-doing-now#readme",
+  "homepage": "https://github.com/dNiviumHy314/what-sub-agents-doing-now#readme",
   "engines": {
     "node": ">=22",
     "dsh": ">=0.2.1-rc.1"
   },
   "scripts": {
-    "test": "node test/projection.test.mjs"
+    "test": "node test/projection.test.mjs && node test/dsh030-and-tools.test.mjs && node test/expand-v5.test.mjs"
   },
   "dsh": {
     "bundle": {

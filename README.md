@@ -256,11 +256,18 @@ watched range, so code edits require a restart.
 ```js
 what_subagents_are_doing({
   scope?,            // 'children'（默认）| 'descendants'
-  limit?,            // 每个子代理回传几条旁白，1-50，默认 6
+  limit?,            // 每个子代理回传几条旁白/思考/输出，1-50，默认 6
   before?,           // 只取 seq 严格小于此值的旁白，用于往回翻
   includeNarration?, // false 时只给元信息，省 token
+  detail?,           // 'full'（默认，本 fork 扩展）| 'compact'（旧形态）
+  includeSettled?,   // 是否列出已结束（已卸载）的子代理，默认 false（本 fork 噪音治理）
 })
 ```
+
+> **本 fork 的行为变化（相对上游 v0.2.3）**
+> - 默认 `detail: 'full'`：除状态/步数/旁白外，还回传每个子代理的**思考链**（`reasoning`）、**工具调用的完整入参**（`recentTools[].arguments`，已脱敏截断）和**工具输出/错误**（`toolResults`）。`detail: 'compact'` 恢复上游的轻量形态。
+> - 所有入库文本（旁白、思考、工具入参、工具输出、收尾语）在写入投影前统一脱敏：密码、令牌、API key、Bearer/Basic 头、JWT、私钥整段等替换为 `[REDACTED]` / `[REDACTED_*]`；每条最长 4000 字符。
+> - **噪音过滤**：默认只列出仍在会话内存中（活跃/驻留）的子代理；已结算卸载的历史子代理默认隐藏，需 `includeSettled: true` 才显示。`possibly-stuck` 的驻留会话仍照常显示并告警。
 
 > 包名是 `what-sub-agents-doing-now`，工具名是 `what_subagents_are_doing`。
 > 工具名**不带** `_now`。
@@ -279,6 +286,12 @@ what_subagents_are_doing({
 | `steps` | 走了几步 |
 | `lastTool` | 最后调用的工具名 |
 | `idleSeconds` | 距上次活动多少秒 |
+| `recentTools` | 最近工具调用：`seq` / `name` / `summary`；`detail: 'full'` 时还带 `callId` 与脱敏后的完整 `arguments`（最多保留 40 条） |
+| `recentToolsNote` | 工具轨迹被截断/折叠时的说明（仅 full） |
+| `reasoning` | 子代理的思考链条目 `{seq, text}`，已脱敏并截断到 4000 字符（仅 `detail: 'full'`） |
+| `reasoningTotal` / `reasoningNote` | 思考链总条数 / 分页说明（仅 full） |
+| `toolResults` | 工具输出与错误 `{seq, callId, name, text, isError}`，已脱敏并截断到 4000 字符（仅 `detail: 'full'`） |
+| `toolResultsTotal` / `toolResultsNote` | 工具输出总条数 / 分页说明（仅 full） |
 | `narration` | 它自己写的进度旁白（最近的几条） |
 | `narrationTotal` / `narrationOmitted` | 一共写了多少条 / 这次没给多少条 |
 | `narrationSinceLastLook` | 自你上次查看后新增几条 |
@@ -436,9 +449,16 @@ No. Ring buffer capped at 200 entries × 200 chars per child.
 - **不遮蔽上游工具。** 工具名与 `list_agents` 完全不同
 - **失败不影响 DSH 启动。** 投影注册失败只降级，不抛
 - **读不到就说读不到。** 不会把「没有数据」伪装成「没说过话」
+- **本 fork 扩展读取范围（默认 full）：** 会读取子代理的 `reasoning`（思考链）、工具完整入参和 `tool/result` 输出/错误。
+  所有文本在入投影前做模式脱敏（密码/令牌/API key/Bearer/JWT/私钥），单条截断 4000 字符，最多保留 40 条。
+  脱敏是正则模式匹配，**不是** DLP 级保证；若子代理处理高度敏感数据，请用 `detail: 'compact'`。
+  入库内容只驻留 Host 内存投影（host-only，不推给客户端），不外传、不写盘。
 
 Read-only. Does not shadow upstream tools. A projection failure degrades instead
 of crashing. When data is unavailable it says so rather than pretending.
+This fork's `detail: 'full'` additionally reads child reasoning, complete tool arguments and
+tool outputs, redacted by pattern (passwords/tokens/keys/Bearer/JWT/PEM) and truncated to
+4000 chars; regex redaction is best-effort, not a DLP guarantee.
 
 ---
 
@@ -449,16 +469,21 @@ of crashing. When data is unavailable it says so rather than pretending.
 - **嵌套子代理已实测。** 一层（父 → 子）和 `scope: 'descendants'` 都验证过，
   子树行带回 `parent=` 与 `depth=`。`descendants` 会走完整棵可达目录树，
   开销随树的大小增长，深层树用 `scope: 'children'`（默认）更划算。
-- **`image` 和 `reasoning` 按设计跳过。** 只发图片的 step 不产生旁白。
+- **`image` block 仍跳过。** 只发图片的 step 不产生旁白、思考或输出文本。
+  `reasoning` 仅在 `detail: 'full'` 时回传，`compact` 仍排除。
 - **看不到终止原因。** 子代理是被截断、报错还是正常结束，本插件不区分。
+- **窗口与上限：** 思考链/工具输出各保留最近 40 条、单条 4000 字符；旁白 200 条 × 200 字符；
+  工具调用最近 40 条（`summary` 仍截断 100 字符，完整入参 `arguments` 4000 字符）。
+  `detail: 'full'` 的输出比 `compact` 大很多，请按需 `limit` 调用，不要循环轮询。
 - **文件系统比插件更省事时，插件是冗余的。** 如果子代理的产出落盘就能看出进展
   （建文件、写长文档），`ls` 比调这个工具更划算。插件真正不可替代的场景是
   不落盘的工作——推理、分析、调研，或者反复改同一个文件。
 
 `subagent` and `subagent_fork` are verified on real sessions. `workflow` and
 `ralph` are verified only at the code-path level. Nested subagents are verified.
-Image/reasoning blocks skipped by design. Termination reason is not reported.
-When the filesystem already reveals progress, this plugin is redundant.
+Image blocks are still skipped. `reasoning` is returned only in `full` detail.
+Termination reason is not reported. When the filesystem already reveals progress,
+this plugin is redundant.
 
 ---
 

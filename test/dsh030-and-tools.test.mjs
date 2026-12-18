@@ -33,9 +33,11 @@ async function test(label, fn) {
 }
 
 console.log('\n=== STATE_VERSION & STATE_SCHEMA ===');
-await test('STATE_VERSION 已升级到 4', () => {
-  assert.equal(STATE_VERSION, 4);
+await test('STATE_VERSION 已升级到 5', () => {
+  assert.equal(STATE_VERSION, 5);
   assert.ok(STATE_SCHEMA.required.includes('recentTools'));
+  assert.ok(STATE_SCHEMA.required.includes('reasoning'));
+  assert.ok(STATE_SCHEMA.required.includes('toolResults'));
 });
 
 console.log('\n=== summarizeToolArgs ===');
@@ -181,8 +183,14 @@ await test('无旁白但走满 6 步时触发 silentSteps 并输出 recentTools'
   const second = buildRow(ctx, { id: 'child-q', label: 'quiet worker', mode: 'continuable' }, opts);
   assert.equal(second.stepsSinceLastLook, 6);
   assert.equal(second.silentSteps, 6);
-  assert.equal(second.recentTools.length, RECENT_TOOLS_DISPLAY);
-  assert.equal(second.recentTools[0].seq, 4);
+  assert.equal(second.recentTools.length, 8);
+  assert.equal(second.recentTools[0].seq, 1);
+  assert.equal(second.recentTools[7].seq, 8);
+  const compact = buildRow(ctx, { id: 'child-q', label: 'quiet worker', mode: 'continuable' }, { ...opts, detail: 'compact', cursor: new SeenCursor() });
+  assert.equal(compact.recentTools.length, RECENT_TOOLS_DISPLAY);
+  assert.equal(compact.recentTools[0].seq, 4);
+  assert.equal(compact.reasoning, undefined);
+  assert.equal(compact.toolResults, undefined);
 
   const rendered = renderRows([second])[0].text;
   assert.ok(rendered.includes('recent tools:'));

@@ -65,9 +65,12 @@ st = proj.apply(st, {
   ] } },
 });
 ok('投影累积旁白', st.narration.length === 1, JSON.stringify(st.narration));
-ok('reasoning 被排除', !JSON.stringify(st).includes('SECRET_REASONING'));
-st = proj.apply(st, { type: 'tool/call', seq: 2, time: 2000, data: { name: 'write' } });
+ok('reasoning 进入完整投影', st.reasoning.length === 1 && st.reasoning[0].text === 'SECRET_REASONING', JSON.stringify(st.reasoning));
+st = proj.apply(st, { type: 'tool/call', seq: 2, time: 2000, data: { name: 'write', callId: 'call-1', arguments: JSON.stringify({ file_path: 'a.txt', content: 'token=abc123' }) } });
 ok('tool/call 计步', st.steps === 1 && st.lastTool === 'write');
+ok('工具完整入参入库并脱敏', st.recentTools[0].arguments.includes('[REDACTED]') && !st.recentTools[0].arguments.includes('abc123'), st.recentTools[0].arguments);
+st = proj.apply(st, { type: 'tool/result', seq: 3, time: 3000, data: { message: { role: 'tool', toolCallId: 'call-1', content: [{ type: 'text', text: 'RESULT_OK password=hunter2' }], isError: false } } });
+ok('工具输出入库并脱敏', st.toolResults.length === 1 && st.toolResults[0].text.includes('RESULT_OK') && st.toolResults[0].text.includes('[REDACTED]') && st.toolResults[0].name === 'write', JSON.stringify(st.toolResults));
 
 // --- 3) execute 链路 ---
 let tool2;
@@ -150,8 +153,10 @@ const ctxGone = {
   agents: { get: () => undefined },
 };
 m.apply(ctxGone, {});
-const rowsGone = await tool2.execute({ limit: 6 }, { agent: { id: 'p' } });
-ok('session 卸载后仍返回一行', rowsGone.length === 1);
+const rowsDefault = await tool2.execute({ limit: 6 }, { agent: { id: 'p' } });
+ok('默认（includeSettled=false）隐藏已卸载的旧子代理', rowsDefault.length === 0, `got ${rowsDefault.length}`);
+const rowsGone = await tool2.execute({ limit: 6, includeSettled: true }, { agent: { id: 'p' } });
+ok('includeSettled=true 时卸载后仍返回一行', rowsGone.length === 1);
 ok('narration 是数组', Array.isArray(rowsGone[0].narration), JSON.stringify(rowsGone[0].narration));
 ok('narration 为空数组', rowsGone[0].narration.length === 0);
 ok('附有说明 note', typeof rowsGone[0].note === 'string' && rowsGone[0].note.includes('unavailable'));

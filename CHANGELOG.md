@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0-fork] — 2026-12-18（dNiviumHy314 fork）
+
+基于上游 v0.2.3（d2a2d36）+ 本 fork 的 DSH 0.3.0-rc.4 适配。
+
+### Changed
+- **完整可见（默认 `detail: 'full'`）**：每个子代理回传 `reasoning`（思考链）、`recentTools[].arguments`
+  （工具完整入参，脱敏）、`toolResults`（工具输出与错误，脱敏），与旁白、收尾语并列。
+  `detail: 'compact'` 回到上游轻量形态。
+- **脱敏**：入库前对全部文本做模式脱敏——`password/token/secret/api_key/...` key=value、
+  `Bearer/Basic` 凭据、`ghp_/github_pat_/sk-/xox*/AKIA/AIza` 令牌、JWT、PEM 私钥整段，
+  替换为 `[REDACTED]` / `[REDACTED_TOKEN]` 等。单条截断 4000 字符；思考/输出各保留最近 40 条。
+- **噪音治理**：默认（`includeSettled: false`）只列出仍在会话内存中的子代理（活跃或驻留），
+  已结算卸载的历史子代理默认隐藏；`includeSettled: true` 可回看。
+- **DSH 0.3 投影适配**：`sessionProjections.register()` 返回 `Promise<ProjectionHandle>`，
+  改用 `handle.stateOf` 读取，兼容旧版回退。
+- `STATE_VERSION` 4 → 5；`recentTools` 上限 20 → 40，带 `callId` / `arguments`。
+
+### Added
+- `test/expand-v5.test.mjs`（17 项：脱敏、思考/输出提取、full/compact 渲染、噪音过滤）。
+- `test/dsh030-and-tools.test.mjs`（8 项）。
+- `test/schema.dsh.mjs` / `test/integration.dsh.mjs` 覆盖新字段与默认过滤。
+
 ## [0.2.3] — 2026-11-24
 
 ### Fixed
