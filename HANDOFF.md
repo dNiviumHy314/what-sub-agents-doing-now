@@ -11,7 +11,7 @@
 
 - 已安装到本机 DSH Desktop profile：`C:\Users\Administrator\.dsh\profiles\desktop\node_modules\what-sub-agents-doing-now`，工具名 `what_subagents_are_doing`，**重启 DSH 后已实测生效**（主进程 21:55:38 启动，21:56 起用探针子代理验证）。
 - profile `package.json` 写的是 `link:D:/Coding/Projects/Fix/what-sub-agents-doing-now`，但**实际 `node_modules` 里是拷贝而不是符号链接/硬链接**：改完仓库文件后必须手动同步 `lib\*.js`、`docs/README/CHANGELOG/package.json` 到安装目录，否则不生效；改完还需完整重启 DSH Desktop（不是刷新页面，也不热更新）。
-- 工作区干净：`dsh-0.3.0-fix` 与 `origin/dsh-0.3.0-fix` 同为 `90cccf1`。`main` 只指向上游 `d2a2d36`，不要直接提交到 `main`（会与上游分叉）。
+- 工作区干净：`dsh-0.3.0-fix` 与 `origin/dsh-0.3.0-fix` 同步；功能提交是 `90cccf1`，其后只有交接文档提交（确切 HEAD 以 `git log --oneline -1` 为准，文档不写自身哈希以免循环）。`main` 只指向上游 `d2a2d36`，不要直接提交到 `main`（会与上游分叉）。
 - 远端：
   - `origin` → `https://github.com/dNiviumHy314/what-sub-agents-doing-now.git`（我们的公开 fork）
   - `upstream` → `https://github.com/REALOIYO/what-sub-agents-doing-now.git`（只 fetch；push URL 已改为 `DISABLED_DO_NOT_PUSH_TO_UPSTREAM`，防误推原作者）
@@ -25,6 +25,7 @@
 | `d2a2d36` | 上游 v0.2.3 | 原作者 REALOIYO |
 | `6a4040a` | `fix(dsh-0.3)`：适配 DSH 0.3 `sessionProjections.register()` 返回 `Promise<ProjectionHandle>`，改用 `handle.stateOf`，保留旧回退；新增 `recentTools`（最近工具调用摘要）与 `test/dsh030-and-tools.test.mjs` | 用户与另一个 AI 做的改动，本轮由我们整理提交 |
 | `90cccf1` | `feat(fork)`：噪音治理、全量脱敏、观测范围扩展到思考链 / 完整入参 / 工具输出 | 本轮 deepseek-v4.1-flash-1214（Codex 桌面会话） |
+| 本次交接文档提交 | `docs`: 本 HANDOFF.md | 本轮 deepseek-v4.1-flash-1214 |
 
 ## `90cccf1` 改了什么
 
